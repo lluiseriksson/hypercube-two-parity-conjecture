@@ -50,9 +50,9 @@ for d, i, lim, label, col, ls, mk in series:
     ax1.plot(n_sub, ys, color=col, linestyle=ls, lw=1.8, marker=mk, markersize=3.2, markevery=4, label=label)
     ax1.axhline(lim, color=col, linestyle=":", lw=1.0, alpha=0.65)
 
-ax1.set_title(r"(a) Exact finite-$n$ hypercube densities $\Lambda(E(d,i),n)/(\binom{n}{d}2^{n-d})$")
+ax1.set_title(r"(a) Exact finite-$n$ hypercube densities $\rho(E(d,i),n) = \Lambda(E(d,i),n)/(\binom{n}{d}2^{n-d})$")
 ax1.set_xlabel(r"Hypercube dimension $n$")
-ax1.set_ylabel(r"Exact finite density $\lambda(E(d,i), n)$")
+ax1.set_ylabel(r"Exact finite density $\rho(E(d,i), n)$")
 ax1.set_xlim(5, 40)
 ax1.set_ylim(0.30, 0.92)
 ax1.grid(True, linestyle="--", alpha=0.35)
@@ -65,15 +65,16 @@ f51 = 5 * (xs * (1 - xs)**4 + xs**4 * (1 - xs))
 f61 = 6 * (xs * (1 - xs)**5 + xs**5 * (1 - xs))
 f62 = 15 * (xs**2 * (1 - xs)**4 + xs**4 * (1 - xs)**2)
 
-ax2.plot(xs, f52, color="#1b6b3a", lw=2.0, label=r"$E(5,2)$: max $= \frac{5}{8}$ at $x^*=\frac{1}{2}$")
-ax2.plot(xs, f62, color="#1d5b96", lw=1.8, ls="--", label=r"$E(6,2)$: max $= \frac{15}{32}$ at $x^*=\frac{1}{2}$")
-ax2.plot(xs, f51, color="#b55a14", lw=2.0, label=r"$E(5,1)$: max $= \frac{5}{12}$ at $x^*\approx 0.2113$")
-ax2.plot(xs, f61, color="#8c1d40", lw=2.0, label=r"$E(6,1)$: max $\approx 0.40253 \notin \mathbb{Q}$ at $x^*\approx 0.1710$")
-
-# Mark exact peaks
 x51 = (3 - math.sqrt(3)) / 6
 x61 = 0.5 - math.sqrt(-15 + 6 * math.sqrt(10)) / 6
 y61 = (10 * math.sqrt(10) - 28) / 9
+
+ax2.plot(xs, f52, color="#1b6b3a", lw=2.0, label=r"$E(5,2)$: max $= \frac{5}{8}$ at $x^*=\frac{1}{2}$")
+ax2.plot(xs, f62, color="#1d5b96", lw=1.8, ls="--", label=r"$E(6,2)$: max $= \frac{15}{32}$ at $x^*=\frac{1}{2}$")
+ax2.plot(xs, f51, color="#b55a14", lw=2.0, label=rf"$E(5,1)$: max $= \frac{{5}}{{12}}$ at $x^*\approx {x51:.4f}$")
+ax2.plot(xs, f61, color="#8c1d40", lw=2.0, label=rf"$E(6,1)$: max $\approx {y61:.5f} \notin \mathbb{{Q}}$ at $x^*\approx {x61:.4f}$")
+
+# Mark exact peaks
 ax2.scatter([0.5, 0.5, x51, x61], [5/8, 15/32, 5/12, y61],
             color=["#1b6b3a", "#1d5b96", "#b55a14", "#8c1d40"], s=42, zorder=6, edgecolors="white", lw=0.8)
 

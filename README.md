@@ -19,7 +19,7 @@ Notable newly proved exact constants include:
 - $\lambda(E(5, 2)) = \frac{5}{8}$ (saturating Goldwasser–Hansen's Conjecture 9.2 threshold $5/8$),
 - $\lambda(E(5, 1)) = \frac{5}{12}$ (attained at the asymmetric irrational split $x^* = \frac{3-\sqrt{3}}{6}$),
 - $\lambda(E(6, 1)) = \frac{10\sqrt{10} - 28}{9} \notin \mathbb{Q}$ (**first proven irrational hypercube inducibility constant**),
-- $\lambda(E(7, 1)) = \frac{28\sqrt{10}-35}{135} \notin \mathbb{Q}$, $\lambda(E(7, 2)) = \frac{28}{81}$, $\lambda(E(8, 2)) = \frac{35\sqrt{5}-77}{4} \notin \mathbb{Q}$.
+- $\lambda(E(7, 1)) = \frac{28\sqrt{10}-35}{135} \notin \mathbb{Q}$, $\lambda(E(7, 2)) = \frac{28}{81}$, $\lambda(E(8, 2)) = \frac{35\sqrt{5}-77}{4} \notin \mathbb{Q}$, and cubic irrational $\lambda(E(8, 1)) \approx 0.3926992422$ (algebraic degree 3, minimal polynomial $256\lambda^3 - 62{,}523\lambda^2 + 6{,}912\lambda + 6{,}912 = 0$).
 
 ## Reproducibility & Three-Layer Verification
 

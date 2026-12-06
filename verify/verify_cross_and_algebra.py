@@ -12,8 +12,9 @@ Checks:
   [3/5] Direct Neighborhood-Class Zykov Symmetrization verification on 200 explicit
         non-multipartite graphs (n = 6, 7, 8) for K_{1,2}, K_{1,3}, K_{2,2}, K_{1,4}, K_{2,3}:
         confirms exact weighted inequality k1*#(G_{1->2}) + k2*#(G_{2->1}) >= (k1+k2)*#(G).
-  [4/5] Exact finite-n rigidity stress test on Q_5 and Q_6: confirms that flipping ANY
-        single vertex of an extremal S_{m*} strictly decreases Lambda(E(d, i), S).
+  [4/5] Exact finite-n rigidity stress test on Q_5: confirms that flipping ANY
+        single vertex of an extremal S_{m*} strictly decreases Lambda(E(d, i), S)
+        across all 32 vertices for E(4,2), E(5,1), and E(5,2).
   [5/5] Exact finite table Lambda(E(d,i), n) and Brown-Sidorenko balanced threshold
         verification (f''_{d,i}(1/2) <= 0 iff (d - 2i)^2 <= d) across d = 3..16.
 """
@@ -126,19 +127,18 @@ def check_3_zykov_symmetrization() -> None:
     rng = random.Random(314159)
     tested = 0
     for n, r, s in [(6, 1, 2), (6, 2, 2), (7, 1, 3), (7, 2, 3), (7, 1, 4)]:
-        for _ in range(40):
+        per_case = 0
+        while per_case < 40:
             adj = [0] * n
             for u in range(n):
                 for v in range(u + 1, n):
                     if rng.randint(0, 1) == 1:
                         adj[u] |= 1 << v
                         adj[v] |= 1 << u
-            # Group into neighborhood equivalence classes
             classes = {}
             for u in range(n):
                 classes.setdefault(adj[u], []).append(u)
             cls_list = list(classes.values())
-            # Find a non-adjacent pair of distinct classes
             pair = None
             for a_idx in range(len(cls_list)):
                 for b_idx in range(a_idx + 1, len(cls_list)):
@@ -152,7 +152,7 @@ def check_3_zykov_symmetrization() -> None:
                 continue
             C1, C2 = pair
             k1, k2 = len(C1), len(C2)
-            # Build G_{1->2} (replace every v in C2 with clone of C1[0])
+
             def clone_class(src_rep: int, dst_cls: list[int]) -> list[int]:
                 new_adj = list(adj)
                 dst_mask = sum(1 << v for v in dst_cls)
@@ -176,8 +176,9 @@ def check_3_zykov_symmetrization() -> None:
             assert k1 * c12 + k2 * c21 >= (k1 + k2) * cG, (
                 f"Zykov violated: {k1}*{c12}+{k2}*{c21} < {k1+k2}*{cG}"
             )
+            per_case += 1
             tested += 1
-    assert tested >= 150
+    assert tested == 200
     print(f"[3/5] PASS: Neighborhood-Class Zykov weighted inequality verified on {tested} non-multipartite graphs")
 
 

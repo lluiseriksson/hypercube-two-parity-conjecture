@@ -7,10 +7,10 @@ Primary AST-audited pure-stdlib zero-float verifier (6/6 checks) for:
 Checks:
   [1/6] Strict AST self-audit banning all floats, complex numbers, and non-stdlib imports.
   [2/6] Exhaustive scan over ALL 2^16 = 65,536 colorings of Q_4 for E(3,1), E(4,1), E(4,2):
-        verifies exact Lambda(E(d,i), 4), 0 join-graph injection violations, and exact
-        global uniqueness of S_m (every extremal coloring is B_4-isomorphic to S_m).
-  [3/6] Exhaustive scan over ALL graphs on n = 4 (64), n = 5 (1,024), and n = 6 (32,768)
-        vertices for all 16 pairs (n, K_{i, d-i}) with 3 <= d <= n: verifies
+        verifies exact Lambda(E(d,i), 4), 0 join-graph injection violations across 100% of
+        all 65,536 colorings, and exact global uniqueness of S_m.
+  [3/6] Exhaustive scan over ALL graphs on n = 3 (8), n = 4 (64), n = 5 (1,024), and n = 6 (32,768)
+        vertices for all 17 pairs (n, K_{i, d-i}) with 3 <= d <= n <= 6: verifies
         I(K_{i, d-i}, n) = I_bip(K_{i, d-i}, n) and 0 non-bipartite extremizers.
   [4/6] Exhaustive integer-partition verification of Vandermonde Part-Merge across ALL
         partitions of n <= 20 for d = 3..7 (0 exceptions).
@@ -139,21 +139,18 @@ def is_shifted_two_parity(n: int, S_bits: int, m_target: int) -> bool:
 
 def check_2_exhaustive_q4() -> None:
     n = 4
-    # Precompute all subcubes for d=3 and d=4
-    for d, i, expected_max, expected_m_set in [
-        (3, 1, 24, {2}),   # Lambda(E(3,1), 4) = 2^(4-3) * I(K_{1,2}, 4) = 2 * 4 = 8? Wait: 2^1 * 4 = 8!
-        (4, 1, 1, {1, 3}), # Lambda(E(4,1), 4) = 2^0 * I(K_{1,3}, 4) = 1
-        (4, 2, 1, {2}),    # Lambda(E(4,2), 4) = 2^0 * I(K_{2,2}, 4) = 1
+    for d, i, expected_m_set in [
+        (3, 1, {2}),     # Lambda(E(3,1), 4) = 2^1 * I(K_{1,2}, 4) = 8
+        (4, 1, {1, 3}),  # Lambda(E(4,1), 4) = 2^0 * I(K_{1,3}, 4) = 1
+        (4, 2, {2}),     # Lambda(E(4,2), 4) = 2^0 * I(K_{2,2}, 4) = 1
     ]:
         pats = make_two_parity_patterns(d, i)
-        # Verify expected_max = 2^(n-d) * I_bip(K_{i,d-i}, n)
         ibip = max(
             math.comb(m, i) * math.comb(n - m, d - i)
             + (math.comb(m, d - i) * math.comb(n - m, i) if i != d - i else 0)
             for m in range(n + 1)
         )
         expected_exact = (1 << (n - d)) * ibip
-        # Build all d-subcubes of Q_4: each is (D, fixed_base, vertex_list)
         subcubes = []
         for D in itertools.combinations(range(n), d):
             fixed_dims = [k for k in range(n) if k not in D]
@@ -173,9 +170,11 @@ def check_2_exhaustive_q4() -> None:
 
         max_cnt = -1
         extremizers = []
+        inj_checked = 0
         inj_violations = 0
         for S_bits in range(1 << 16):
             cnt = 0
+            adj_cache = {}
             for D, base, verts in subcubes:
                 m_sub = 0
                 for idx, v in enumerate(verts):
@@ -183,11 +182,13 @@ def check_2_exhaustive_q4() -> None:
                         m_sub |= 1 << idx
                 if m_sub in pats:
                     cnt += 1
-                    # Spot-check join-graph injection at v0 = base on every copy when S_bits % 32 == 0
-                    if (S_bits & 31) == 0:
+                    adj = adj_cache.get(base)
+                    if adj is None:
                         adj = build_local_graph_masks(n, S_bits, base)
-                        if not induces_krs(adj, D, i, d - i):
-                            inj_violations += 1
+                        adj_cache[base] = adj
+                    inj_checked += 1
+                    if not induces_krs(adj, D, i, d - i):
+                        inj_violations += 1
             if cnt > max_cnt:
                 max_cnt = cnt
                 extremizers = [S_bits]
@@ -195,12 +196,12 @@ def check_2_exhaustive_q4() -> None:
                 extremizers.append(S_bits)
 
         assert max_cnt == expected_exact, f"Q_4 E({d},{i}): got {max_cnt}, expected {expected_exact}"
-        assert inj_violations == 0
+        assert inj_checked > 0 and inj_violations == 0
         for ex in extremizers:
             assert any(is_shifted_two_parity(n, ex, m) for m in expected_m_set), (
                 f"Non-two-parity extremizer 0x{ex:04x} for E({d},{i}) in Q_4!"
             )
-    print("[2/6] PASS: Exhaustive 65,536 Q_4 scan confirms exact Lambda(E(d,i),4), 0 injection violations, and 100% global uniqueness")
+    print("[2/6] PASS: Exhaustive 65,536 Q_4 scan confirms exact Lambda(E(d,i),4), 0 injection violations (100% coverage), and 100% global uniqueness")
 
 
 def is_complete_bipartite(n: int, adj: list[int]) -> bool:
@@ -230,7 +231,7 @@ def is_complete_bipartite(n: int, adj: list[int]) -> bool:
 
 def check_3_exhaustive_graphs() -> None:
     checked_pairs = 0
-    for n in (4, 5, 6):
+    for n in (3, 4, 5, 6):
         edges = list(itertools.combinations(range(n), 2))
         m_e = len(edges)
         all_adj = []
@@ -264,8 +265,8 @@ def check_3_exhaustive_graphs() -> None:
                 assert best == ibip, f"n={n} K_{{{r},{s}}}: best={best} != ibip={ibip}"
                 assert non_bip == 0, f"n={n} K_{{{r},{s}}}: found {non_bip} non-bipartite extremizers"
                 checked_pairs += 1
-    assert checked_pairs == 16
-    print("[3/6] PASS: Exhaustive graph audit on n=4,5,6 (33,856 graphs, 16/16 pairs): I = I_bip and 0 non-bipartite extremizers")
+    assert checked_pairs == 17
+    print("[3/6] PASS: Exhaustive graph audit on n=3,4,5,6 (33,864 graphs, 17/17 pairs): I = I_bip and 0 non-bipartite extremizers")
 
 
 def check_4_vandermonde_partitions() -> None:
@@ -456,6 +457,61 @@ def check_6_algebraic_and_boundaries() -> None:
     inner82 = q5_add((Fraction(1), Fraction(0)), q5_add(q5_scale(-4, u82), q5_scale(2, u82_sq)))
     lam82 = q5_scale(28, q5_mul(u82_sq, inner82))
     assert lam82 == (Fraction(-77, 4), Fraction(35, 4)), f"Got {lam82}"
+
+    # Exact cubic degree-3 verification for E(8, 1):
+    # f_{8,1}(x) = 8*u*(1 - 6*u + 9*u^2 - 2*u^3) in u = x*(1-x), deriv = -8*(8*u^3 - 27*u^2 + 12*u - 1).
+    # Verify 8*u^3 - 27*u^2 + 12*u - 1 has NO rational root (rational root test over {+-1, +-1/2, +-1/4, +-1/8}):
+    for num in (-1, 1):
+        for den in (1, 2, 4, 8):
+            r = Fraction(num, den)
+            assert 8 * r**3 - 27 * r**2 + 12 * r - 1 != 0
+    # Verify exact polynomial arithmetic in Q[u]/(8u^3 - 27u^2 + 12u - 1):
+    # Represent c0 + c1*u + c2*u^2 as tuple (c0, c1, c2) of exact Fractions.
+    def cub_mul(a, b):
+        # Multiply polynomials mod (8u^3 - 27u^2 + 12u - 1), i.e. u^3 = (27/8)u^2 - (3/2)u + 1/8
+        c = [Fraction(0)] * 5
+        for i_a in range(3):
+            for i_b in range(3):
+                c[i_a + i_b] += a[i_a] * b[i_b]
+        # Reduce degree 4 and 3
+        for deg in (4, 3):
+            coef = c[deg]
+            if coef != 0:
+                c[deg] = Fraction(0)
+                c[deg - 1] += coef * Fraction(27, 8)
+                c[deg - 2] -= coef * Fraction(3, 2)
+                c[deg - 3] += coef * Fraction(1, 8)
+        return (c[0], c[1], c[2])
+
+    def cub_add(a, b):
+        return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+    def cub_scale(k, a):
+        return (k * a[0], k * a[1], k * a[2])
+
+    u_elt = (Fraction(0), Fraction(1), Fraction(0))
+    u2 = cub_mul(u_elt, u_elt)
+    u3 = cub_mul(u2, u_elt)
+    u4 = cub_mul(u3, u_elt)
+    # lam81 = 8u - 48u^2 + 72u^3 - 16u^4 == 9/4 - 21u + (147/4)u^2
+    lam81 = cub_add(cub_scale(8, u_elt), cub_add(cub_scale(-48, u2), cub_add(cub_scale(72, u3), cub_scale(-16, u4))))
+    assert lam81 == (Fraction(9, 4), Fraction(-21), Fraction(147, 4)), f"Got {lam81}"
+    # Verify exact cubic minimal polynomial 256*lam^3 - 62523*lam^2 + 6912*lam + 6912 == 0
+    lam81_2 = cub_mul(lam81, lam81)
+    lam81_3 = cub_mul(lam81_2, lam81)
+    mp81 = cub_add(
+        cub_scale(256, lam81_3),
+        cub_add(cub_scale(-62523, lam81_2), cub_add(cub_scale(6912, lam81), (Fraction(6912), Fraction(0), Fraction(0)))),
+    )
+    assert mp81 == (Fraction(0), Fraction(0), Fraction(0))
+    # Verify sign-change bracket for u* in (10937978/10^8, 10937979/10^8) and lam81 in (39269924/10^8, 39269925/10^8)
+    u_lo = Fraction(10937978, 100000000)
+    u_hi = Fraction(10937979, 100000000)
+    assert (8 * u_lo**3 - 27 * u_lo**2 + 12 * u_lo - 1) < 0 < (8 * u_hi**3 - 27 * u_hi**2 + 12 * u_hi - 1)
+    l_lo = Fraction(39269924, 100000000)
+    l_hi = Fraction(39269925, 100000000)
+    p_lam = lambda z: 256 * z**3 - 62523 * z**2 + 6912 * z + 6912
+    assert p_lam(l_lo) > 0 > p_lam(l_hi)
 
     # Explicit r = 3 multi-parity obstruction witness in Q_3:
     # E(3; 1, 1, 1) = {(0,0,0)} has 3 parity blocks of size 1. At v0 = (1,0,0) (parities (1,0,0)),

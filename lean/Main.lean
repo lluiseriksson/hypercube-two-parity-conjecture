@@ -10,9 +10,11 @@ import TwoParity
 #print axioms TwoParity.vandermonde_merge_star_ge3
 #print axioms TwoParity.vandermonde_merge_asym
 #print axioms TwoParity.global_rigidity_step
+#print axioms TwoParity.complete_bipartite_determined_by_one_vertex
 #print axioms TwoParity.exact_E51_completed_square
 #print axioms TwoParity.exact_E72_at_one_third
 #print axioms TwoParity.E61_inducibility_irrational
+#print axioms TwoParity.E81_cubic_no_rational_root
 
 def main : IO Unit := do
-  IO.println "TwoParity Lean 4.31.0 Universal Verification: ALL THEOREMS VERIFIED (0 sorry, 0 warnings, standard axioms only)"
+  IO.println "TwoParity Lean 4.31.0 Universal Verification: ALL 15 AUDITED THEOREMS VERIFIED (0 sorry, 0 warnings, 0 Classical.choice)"

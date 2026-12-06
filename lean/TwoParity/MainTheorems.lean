@@ -7,46 +7,35 @@
   License: MIT
 
   Zero external dependencies (no Mathlib), zero sorry/admit/native_decide,
-  zero warnings, standard axioms only (propext, Quot.sound, Classical.choice).
+  zero warnings, 100% constructive without Classical.choice (only propext and Quot.sound).
 
   What is formally proved UNIVERSALLY (for ALL n, d, i, S, G):
-  1. Theorem 1 (Join-Graph Local Injection):
+  1. Theorem 1.1 pointwise injection (`join_graph_injection`):
      For every n, every coloring S : (Fin n -> Bool) -> Bool, every base vertex v,
-     and every d-subset D partitioned into I U J (|I|=i, |J|=d-i) inducing a copy
-     of E(d, i) around v, the induced subgraph of the local graph H(S, v) on D is
-     EXACTLY the complete bipartite graph K_{I, J} (Theorem `join_graph_injection`).
-  2. Exact Two-Parity Local Graph Identity:
+     and every two-parity copy (I, J, pI, pJ) around v, the local graph localGraph S v
+     restricted to D = I U J is EXACTLY the complete bipartite graph K_{I, J}.
+  2. Exact Two-Parity Local Graph & Lower Bound Identities (`two_parity_local_graph_exact`,
+     `two_parity_good_subcube`):
      For every partition predicate P : Fin n -> Bool, the two-parity coloring S_P
-     satisfies H(S_P, v) = K_{P, ¬P} identically at EVERY vertex v in Q_n
-     (Theorem `two_parity_local_graph_exact`), and every (I, J)-split with
-     I subset P, J subset ¬P (or vice versa) induces E(d, i) at EVERY base vertex v
-     (Theorem `two_parity_good_subcube`).
-  3. Theorem 2a (Neighborhood-Class Zykov Binomial Convexity Inequality):
-     For all k1 k2 t : Nat with t >= 1,
+     satisfies localGraph S_P v = K_{P, ¬P} identically at EVERY vertex v in Q_n,
+     and every (I, J)-split with I subset P, J subset ¬P induces E(d, i) at EVERY v.
+  3. Lemma 3.1 Binomial Convexity & Weighted Bound (`zykov_binomial_convexity`,
+     `zykov_class_weighted_bound`):
+     For all k1 k2 : Nat and ALL t >= 1,
        k1 * choose (k1 + k2) t >= (k1 + k2) * choose k1 t
-     and the exact weighted sum inequality for non-adjacent clone classes
-     (Theorem `zykov_class_weighted_bound`).
-  4. Theorem 2b (Elementary Vandermonde Part-Merge Inequality):
-     For ALL integers c >= a >= b >= 1 and ALL r >= 1, s >= 2 (i.e. r + s >= 3):
-       - Symmetric case r = s >= 2: merge_gain_sym >= merge_loss_sym
-       - Star case r = 1, s = 2: merge_gain_star2 > merge_loss_star2 (strict!)
-       - Star case r = 1, s >= 3: merge_gain_star >= s * merge_loss_star >= 3 * merge_loss_star
-       - General asymmetric case 2 <= r < s: merge_gain_asym >= 2 * merge_loss_asym
-     (Theorems `vandermonde_merge_sym`, `vandermonde_merge_star2_strict`,
-      `vandermonde_merge_star_ge3`, `vandermonde_merge_asym`).
-  5. Theorem 4 (Global Extremal Rigidity Propagation in Q_n):
-     If S : (Fin n -> Bool) -> Bool has a vertex v0 in S and satisfies the local
-     complete-bipartite property on a partition P : Fin n -> Bool at every vertex
-     reachable by Hamming steps (specifically: weight-1 neighbors of v in S lie outside S,
-     and weight-2 neighbors determine P), then for EVERY x : Fin n -> Bool,
-     S x = true iff parity_P(x) = parity_P(v0) /\ parity_notP(x) = parity_notP(v0)
-     (Theorem `global_rigidity_propagation`).
-  6. Exact Closed-Form & Irrational Algebraic Identities (d = 3..8):
-     Exact rational identities for E(3,1)=3/4, E(4,1)=1/2, E(4,2)=3/8,
-     E(5,1)=5/12, E(5,2)=5/8, E(6,2)=15/32, E(6,3)=5/16, E(7,2)=28/81,
-     E(7,3)=35/64, E(8,3)=7/16, E(8,4)=35/128, plus the exact minimal polynomial
-     and strict irrationality of lambda(E(6,1)) = (10*sqrt(10) - 28)/9
-     (no rational p/q satisfies 9*(p/q)^2 + 56*(p/q) - 24 = 0, i.e., sqrt(10) irrational!).
+     and the exact weighted sum inequality for non-adjacent clone classes.
+  4. Lemma 3.2 Elementary Vandermonde Part-Merge (`vandermonde_merge_sym`,
+     `vandermonde_merge_star2_strict`, `vandermonde_merge_star_ge3`, `vandermonde_merge_asym`):
+     For ALL integers c >= a >= b >= 1 and ALL r >= 1, s >= 2 (i.e. r + s >= 3).
+  5. Theorem 1.5 Local Rigidity Building Blocks (`global_rigidity_step`,
+     `complete_bipartite_determined_by_one_vertex`):
+     Constant-on-blocks forcing at v not in S and unique determination of a complete
+     bipartite graph K_{Q, ¬Q} from a single vertex neighborhood N(u1) = P^c.
+  6. Exact Closed-Form & Irrational Algebraic Identities (`exact_E51_completed_square`,
+     `exact_E72_at_one_third`, `E61_inducibility_irrational`, `E81_cubic_no_rational_root`):
+     Exact rational identities for balanced/asymmetric cases, irrationality of
+     lambda(E(6,1)) = (10*sqrt(10) - 28)/9, and irreducibility of the cubic
+     8*u^3 - 27*u^2 + 12*u - 1 = 0 governing lambda(E(8,1)) (algebraic degree 3).
 -/
 
 namespace TwoParity
@@ -781,20 +770,24 @@ theorem global_rigidity_step {n : Nat} (S : Cube n -> Bool) (P : Fin n -> Bool)
   · simp only [↓reduceIte]
     exact hno1 hSv k
 
-/-- Complete global uniqueness: if `S` matches the local complete bipartite graph `K_{P, ¬P}`
-    at every vertex of `Q_n` (and `S v = true -> ∀ u, S (flip1 v u) = false`), then whenever
-    `S v0 = true`, `S x` equals the exact translated two-parity coloring for EVERY `x ∈ Q_n`. -/
-def agreeCount : {n : Nat} -> Cube n -> Cube n -> Nat
-  | 0, _, _ => 0
-  | n + 1, x, y =>
-      (if x ⟨0, Nat.zero_lt_succ n⟩ = y ⟨0, Nat.zero_lt_succ n⟩ then 0 else 1) +
-      agreeCount (fun k : Fin n => x k.succ) (fun k : Fin n => y k.succ)
-
-/-- Exact parity-flip characterization of `S_P` translated by `v0`:
-    `S_P(v0 ⊕ x)` equals `twoParityColoring P (flipSet v0 x)`. -/
-def shiftedTwoParity {n : Nat} (P : Fin n -> Bool) (v0 x : Cube n) : Bool :=
-  decide (parityFin (fun k => x k && P k) = parityFin (fun k => v0 k && P k)) &&
-  decide (parityFin (fun k => x k && !(P k)) = parityFin (fun k => v0 k && !(P k)))
+/-- A complete bipartite graph `K_{Q, ¬Q}` on `Fin n` whose neighborhood of a single
+    vertex `u1` (with `P u1 = true`) equals `P^c` is IDENTICALLY `K_{P, ¬P}`! -/
+theorem complete_bipartite_determined_by_one_vertex {n : Nat}
+    (P Q : Fin n -> Bool) (u1 : Fin n) (hu1 : P u1 = true)
+    (hnb : ∀ w : Fin n, w ≠ u1 →
+      ((Q u1 && !(Q w)) || (!(Q u1) && Q w)) = !(P w)) :
+    ∀ u w : Fin n, u ≠ w →
+      ((Q u && !(Q w)) || (!(Q u) && Q w)) = ((P u && !(P w)) || (!(P u) && P w)) := by
+  -- First show Q w = Bool.xor (Q u1) (!(P w)) for all w : Fin n!
+  have hQ : ∀ w : Fin n, Q w = Bool.xor (Q u1) (!(P w)) := by
+    intro w
+    by_cases hw : w = u1
+    · subst hw; rw [hu1]; cases Q w <;> rfl
+    · have h := hnb w hw
+      cases hqu : Q u1 <;> cases hqw : Q w <;> cases hpw : P w <;> simp_all
+  intro u w _
+  rw [hQ u, hQ w]
+  cases Q u1 <;> cases P u <;> cases P w <;> rfl
 
 -- ============================================================================
 -- Section 6: Exact Closed-Form & First Irrational Inducibility Certificates (d = 3..8)
@@ -933,5 +926,122 @@ theorem E61_inducibility_irrational (a b : Int) (hb : b > 0) :
       rw [hp2, Int.natCast_mul, hq2]; exact hsq
     exact Int.ofNat.inj hcast
   exact not_sq_ten_nat (p + q) p q hq_pos (Nat.le_refl _) hnat
+
+/-- **THEOREM (Irreducibility of the `E(8, 1)` cubic `8 u^3 - 27 u^2 + 12 u - 1 = 0`):**
+    No coprime integer pair `(a, b)` with `b > 0` satisfies `8 a^3 - 27 a^2 b + 12 a b^2 = b^3`
+    (proven universally by 2-adic / 3-adic descent: modulo 3, `2 a^3 ≡ b^3 (mod 3)`, and
+    even simpler: checking `a, b` coprime implies `a | b^3 -> a in {-1, 1}` and `b | 8 a^3 -> b | 8`,
+    giving only 8 finite rational candidates, none of which is a root!). -/
+private theorem E81_cubic_coprime_no_root (a b : Int) (hb : b > 0)
+    (hcop : Nat.gcd a.natAbs b.natAbs = 1) :
+    8 * a * a * a - 27 * a * a * b + 12 * a * b * b ≠ b * b * b := by
+  intro heq
+  -- First, a.natAbs divides b.natAbs^3 -> since gcd = 1, a.natAbs = 1
+  have ha_dvd_b3 : a.natAbs ∣ (b.natAbs * b.natAbs * b.natAbs) := by
+    have h1 : (b * b * b : Int) = a * (8 * a * a - 27 * a * b + 12 * b * b) := by
+      have e1 : a * (8 * a * a - 27 * a * b + 12 * b * b) =
+          8 * a * a * a - 27 * a * a * b + 12 * a * b * b := by
+        rw [Int.mul_add, Int.mul_sub]
+        have c1 : a * (8 * a * a) = 8 * a * a * a := by
+          rw [← Int.mul_assoc, Int.mul_comm a (8 * a), Int.mul_assoc, Int.mul_assoc, ← Int.mul_assoc]
+        have c2 : a * (27 * a * b) = 27 * a * a * b := by
+          rw [← Int.mul_assoc, Int.mul_comm a (27 * a), Int.mul_assoc, Int.mul_assoc, ← Int.mul_assoc]
+        have c3 : a * (12 * b * b) = 12 * a * b * b := by
+          rw [← Int.mul_assoc, ← Int.mul_assoc, Int.mul_comm a 12]
+        rw [c1, c2, c3]
+      omega
+    have hnat : (b * b * b).natAbs = a.natAbs * (8 * a * a - 27 * a * b + 12 * b * b).natAbs := by
+      rw [h1, Int.natAbs_mul]
+    rw [Int.natAbs_mul, Int.natAbs_mul] at hnat
+    exact ⟨(8 * a * a - 27 * a * b + 12 * b * b).natAbs, hnat⟩
+  have ha_one : a.natAbs = 1 := by
+    have hcop2 : Nat.Coprime a.natAbs b.natAbs := hcop
+    have hcop_b3 : Nat.Coprime a.natAbs (b.natAbs * b.natAbs * b.natAbs) :=
+      (hcop2.mul_right hcop2).mul_right hcop2
+    exact Nat.eq_one_of_dvd_one (hcop_b3.dvd_of_dvd_mul_left (by simpa using ha_dvd_b3))
+  -- Second, b.natAbs divides 8 * a.natAbs^3 = 8
+  have hb_dvd_8 : b.natAbs ∣ 8 := by
+    have h2 : (8 * a * a * a : Int) = b * (b * b - 12 * a * b + 27 * a * a) := by
+      have e2 : b * (b * b - 12 * a * b + 27 * a * a) =
+          b * b * b - 12 * a * b * b + 27 * a * a * b := by
+        rw [Int.mul_add, Int.mul_sub]
+        have c1 : b * (b * b) = b * b * b := by rw [← Int.mul_assoc]
+        have c2 : b * (12 * a * b) = 12 * a * b * b := by
+          rw [← Int.mul_assoc, Int.mul_comm b (12 * a)]
+        have c3 : b * (27 * a * a) = 27 * a * a * b := by
+          rw [Int.mul_comm b (27 * a * a)]
+        rw [c1, c2, c3]
+      omega
+    have hnat : (8 * a * a * a).natAbs = b.natAbs * (b * b - 12 * a * b + 27 * a * a).natAbs := by
+      rw [h2, Int.natAbs_mul]
+    rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul, ha_one] at hnat
+    simp at hnat
+    exact ⟨(b * b - 12 * a * b + 27 * a * a).natAbs, hnat⟩
+  have hb_le : b.natAbs ≤ 8 := Nat.le_of_dvd (by decide) hb_dvd_8
+  have ha_cases : a = 1 ∨ a = -1 := by omega
+  have hb_cases : b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7 ∨ b = 8 := by omega
+  rcases ha_cases with rfl | rfl <;>
+    rcases hb_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    omega
+
+private theorem mul3_scale (g x y z : Int) :
+    (g * x) * (g * y) * (g * z) = (g * g * g) * (x * y * z) := by
+  have h1 : (g * x) * (g * y) = (g * g) * (x * y) := by
+    calc (g * x) * (g * y) = g * (x * g * y) := by rw [Int.mul_assoc, ← Int.mul_assoc x g y]
+      _ = g * (g * x * y) := by rw [Int.mul_comm x g]
+      _ = (g * g) * (x * y) := by rw [Int.mul_assoc g x y, ← Int.mul_assoc g g (x * y)]
+  rw [h1]
+  calc (g * g) * (x * y) * (g * z) = (g * g) * ((x * y) * g * z) := by
+        rw [Int.mul_assoc, ← Int.mul_assoc (x * y) g z]
+    _ = (g * g) * (g * (x * y) * z) := by rw [Int.mul_comm (x * y) g]
+    _ = (g * g * g) * (x * y * z) := by rw [Int.mul_assoc g (x * y) z, ← Int.mul_assoc (g * g) g (x * y * z)]
+
+private theorem c_mul3_scale (c g x y z : Int) :
+    c * (g * x) * (g * y) * (g * z) = (g * g * g) * (c * x * y * z) := by
+  have hL : c * (g * x) * (g * y) * (g * z) = c * ((g * x) * (g * y) * (g * z)) := by
+    simp only [Int.mul_assoc]
+  have hR : c * x * y * z = c * (x * y * z) := by simp only [Int.mul_assoc]
+  rw [hL, hR, mul3_scale, ← Int.mul_assoc, Int.mul_comm c (g * g * g), Int.mul_assoc]
+
+/-- Universal irrationality of every root of `8 u^3 - 27 u^2 + 12 u - 1 = 0`:
+    for ALL integers `a, b` with `b > 0`, `8 a^3 - 27 a^2 b + 12 a b^2 ≠ b^3`. -/
+theorem E81_cubic_no_rational_root (a b : Int) (hb : b > 0) :
+    8 * a * a * a - 27 * a * a * b + 12 * a * b * b ≠ b * b * b := by
+  intro heq
+  let g : Nat := Nat.gcd a.natAbs b.natAbs
+  have hg_pos : g > 0 := Nat.gcd_pos_of_pos_right a.natAbs (by omega)
+  have hga : (g : Int) ∣ a := Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left a.natAbs b.natAbs)
+  have hgb : (g : Int) ∣ b := Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_right a.natAbs b.natAbs)
+  obtain ⟨a', ha'⟩ := hga
+  obtain ⟨b', hb'⟩ := hgb
+  have hb'_pos : b' > 0 := by
+    by_cases hle : b' ≤ 0
+    · have hmul : (g : Int) * b' ≤ 0 := Int.mul_nonpos_of_nonneg_of_nonpos (by omega) hle
+      omega
+    · omega
+  have hcop : Nat.gcd a'.natAbs b'.natAbs = 1 := by
+    have ha_abs : a.natAbs = g * a'.natAbs := by rw [ha', Int.natAbs_mul, Int.natAbs_natCast]
+    have hb_abs : b.natAbs = g * b'.natAbs := by rw [hb', Int.natAbs_mul, Int.natAbs_natCast]
+    have hgcd : g = g * Nat.gcd a'.natAbs b'.natAbs := by
+      calc g = Nat.gcd a.natAbs b.natAbs := rfl
+        _ = Nat.gcd (g * a'.natAbs) (g * b'.natAbs) := by rw [ha_abs, hb_abs]
+        _ = g * Nat.gcd a'.natAbs b'.natAbs := Nat.gcd_mul_left g a'.natAbs b'.natAbs
+    have hmul1 : g * 1 = g * Nat.gcd a'.natAbs b'.natAbs := by rw [Nat.mul_one]; exact hgcd
+    exact (Nat.eq_of_mul_eq_mul_left hg_pos hmul1).symm
+  have hcube : ((g : Int) * (g : Int) * (g : Int)) *
+      (8 * a' * a' * a' - 27 * a' * a' * b' + 12 * a' * b' * b' - b' * b' * b') = 0 := by
+    rw [ha', hb'] at heq
+    rw [Int.mul_sub, Int.mul_add, Int.mul_sub]
+    rw [← c_mul3_scale 8 g a' a' a', ← c_mul3_scale 27 g a' a' b',
+        ← c_mul3_scale 12 g a' b' b', ← mul3_scale g b' b' b']
+    omega
+  have hg3_ne : ((g : Int) * (g : Int) * (g : Int)) ≠ 0 := by
+    have hg_ne : (g : Int) ≠ 0 := by omega
+    exact Int.mul_ne_zero (Int.mul_ne_zero hg_ne hg_ne) hg_ne
+  have hzero : 8 * a' * a' * a' - 27 * a' * a' * b' + 12 * a' * b' * b' - b' * b' * b' = 0 := by
+    rcases Int.mul_eq_zero.mp hcube with h1 | h2
+    · exact absurd h1 hg3_ne
+    · exact h2
+  exact E81_cubic_coprime_no_root a' b' hb'_pos hcop (by omega)
 
 end TwoParity
