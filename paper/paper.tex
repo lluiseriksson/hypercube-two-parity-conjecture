@@ -1,0 +1,346 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!45!black,urlcolor=blue!65!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\newcommand{\ind}{\mathrm{ind}}
+\newcommand{\loc}{\mathrm{loc}}
+\newcommand{\bip}{\mathrm{bip}}
+
+\title{\textbf{Complete Resolution of Goldwasser and Hansen's Conjecture on the Hypercube Inducibility of Two-Parity Configurations $E(d,i)$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 6, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For integers $1 \le i < d$, Goldwasser and Hansen (\emph{J.\ Graph Theory} 105(4):501--522, 2024) introduced the infinite family of two-parity hypercube configurations
+\[
+  E(d, i) := \Bigl\{ (x_1, \dots, x_d) \in \{0,1\}^d : \sum_{j=1}^i x_j \equiv 0 \pmod{2} \;\text{ and }\; \sum_{j=i+1}^d x_j \equiv 0 \pmod{2} \Bigr\},
+\]
+determined the exact hypercube inducibility $\lambda(E(d,i), d)$ in three small cases ($E(3,1)$, $E(4,1)$, $E(4,2)$) via ad hoc case analyses, proved the lower bound $\lambda(E(d,i), d) \ge i(K_{i,d-i})$ by reducing to complete bipartite graphs, and conjectured that equality holds for all $1 \le i < d$ (Conjecture~9.4). We resolve this conjecture completely and unconditionally, proving in fact the exact finite-dimension formula
+\begin{align*}
+  \Lambda(E(d, i), n) &= 2^{n-d}\, I(K_{i, d-i}, n) \\
+  &= 2^{n-d} \max_{0 \le m \le n} \Bigl[\binom{m}{i}\binom{n-m}{d-i} + \mathbf{1}_{i \neq d-i}\binom{m}{d-i}\binom{n-m}{i}\Bigr]
+\end{align*}
+for every $n \ge d \ge 3$ and every $1 \le i < d$, and hence $\lambda(E(d,i), d) = i(K_{i,d-i})$ for the entire infinite family. The proof rests on an elementary half-page \emph{join-graph local injection}: at every vertex $v \in \{0,1\}^n$ of a coloring $S \subseteq \{0,1\}^n$, we construct a simple graph $H_{S,v}$ on $[n]$---the complement of weight-$2$ pairs in $S \oplus v$ when $v \in S$, and the graph join $\overline{K_{A_v}} + G_{B_v}$ when $v \notin S$---such that every $d$-subcube containing $v$ that induces $E(d,i)$ maps pointwise to an induced copy of $K_{i,d-i}$ in $H_{S,v}$. We pair this with a self-contained finite proof of Brown--Sidorenko's complete-bipartite extremality theorem via neighborhood-class Zykov symmetrization and a two-line Vandermonde part-merge inequality. As immediate corollaries, we determine infinitely many new exact hypercube inducibilities---including $\lambda(E(5,2)) = 5/8$ (saturating Goldwasser--Hansen's Conjecture~9.2 threshold), $\lambda(E(5,1)) = 5/12$ (attained at the irrational split $x^* = (3-\sqrt{3})/6$), and the first proven irrational hypercube inducibility constant $\lambda(E(6,1)) = (10\sqrt{10}-28)/9 \notin \mathbb{Q}$---establish global extremal rigidity, and characterize the exact boundary obstructions at $d = 2$ and for $r \ge 3$ parity blocks. Every core theorem is formalized universally over all $n, d, i, S$ in zero-dependency Lean~4.31.0 (0 warnings, 0 \texttt{sorry}, constructive without \texttt{Classical.choice}), backed by dual AST-audited zero-float stdlib Python verifiers.
+\end{abstract}
+
+\section{Introduction}
+
+Let $Q_n$ denote the $n$-dimensional hypercube graph on vertex set $\{0,1\}^n$, where two binary vectors are adjacent if they differ in exactly one coordinate. A $d$-dimensional subcube ($d$-subcube) of $Q_n$ is specified by fixing $n-d$ coordinates and allowing the remaining $d$ coordinates (the \emph{flip bits}) to vary arbitrarily; $Q_n$ contains exactly $\binom{n}{d} 2^{n-d}$ distinct $d$-subcubes. Given a target configuration $H \subseteq \{0,1\}^d$ and a host vertex coloring $S \subseteq \{0,1\}^n$, a $d$-subcube $C \subseteq \{0,1\}^n$ induces a \emph{copy} of $H$ in $S$ if there exists a hypercube automorphism $\varphi \in B_d$ (coordinate permutation combined with coordinate bit-flips) mapping $C \cap S$ onto $H$. Let $\Lambda(H, S)$ denote the number of $d$-subcubes inducing $H$ in $S$, let $\Lambda(H, n) := \max_{S \subseteq \{0,1\}^n} \Lambda(H, S)$, and define the finite-$n$ density and asymptotic \emph{hypercube inducibility} constant by
+\[
+  \lambda(H, n) := \frac{\Lambda(H, n)}{\binom{n}{d} 2^{n-d}}, \qquad
+  \lambda(H, d) := \lim_{n \to \infty} \lambda(H, n),
+\]
+where the limit exists because $\lambda(H, n)$ is non-increasing in $n \ge d$ by averaging over $(n-1)$-subcubes~\cite{GoldwasserHansen2024}.
+
+Following Pippenger and Golumbic's classical graph inducibility problem~\cite{PippengerGolumbic1975}, Goldwasser and Hansen~\cite{GoldwasserHansen2021,GoldwasserHansen2024} initiated the systematic study of hypercube inducibility, later expanded through flag-algebra SDP methods by Bodn\'ar and Pikhurko~\cite{BodnarPikhurko2025}, Alon, Axenovich, and Goldwasser~\cite{AlonAxenovichGoldwasser2024}, and recent $Q_5$-lifted exact certificates~\cite{Eriksson2026HypercubeStats,Eriksson2026W5Exact}. Beyond isolated small configurations in $Q_2, Q_3, Q_4$, Goldwasser and Hansen~\cite[Section~9.2]{GoldwasserHansen2024} introduced the doubly-indexed infinite family of \emph{two-parity configurations}: for integers $1 \le i < d$,
+\begin{equation}\label{eq:def-Edi}
+  E(d, i) := \Bigl\{ (x_1, \dots, x_d) \in \{0,1\}^d : \sum_{j=1}^i x_j \equiv 0 \pmod{2} \;\text{ and }\; \sum_{j=i+1}^d x_j \equiv 0 \pmod{2} \Bigr\}.
+\end{equation}
+Notice that $E(d, d-i) \cong E(d, i)$, $E(3, 1)$ is the $3$-cube configuration $W_2$ (two antipodal vertices in $Q_3$), and $E(4,1)$ and $E(4,2)$ are the $4$-cube configurations $Z$ and $Y$ of~\cite[Section~8]{GoldwasserHansen2024}.
+
+For any simple graph $F$ on $d$ vertices and any integer $n \ge d$, let $\ind(F, G)$ denote the number of $d$-subsets $D \subseteq V(G)$ whose induced subgraph $G[D]$ is isomorphic to $F$, let $I(F, n) := \max_{|V(G)|=n} \ind(F, G)$, and let $i(F) := \lim_{n\to\infty} I(F, n)/\binom{n}{d}$ be the graph inducibility of $F$. By a foundational theorem of Brown and Sidorenko~\cite{BrownSidorenko1994} (extending Bollob\'as, Nara, and Tachibana~\cite{BollobasNaraTachibana1986}), for every complete bipartite graph $K_{i, d-i}$ with $d \ge 3$ and $1 \le i < d$,
+\begin{equation}\label{eq:bs-asymp}
+  i(K_{i, d-i}) \;=\; \max_{x \in [0, 1/2]} f_{d, i}(x),
+  \qquad f_{d, i}(x) := \binom{d}{i}\bigl(x^i (1-x)^{d-i} + \mathbf{1}_{i \neq d-i}\, x^{d-i}(1-x)^i\bigr).
+\end{equation}
+Using the two-part even-parity coloring $S_m := \{x \in \{0,1\}^n : \sum_{j=1}^m x_j \equiv \sum_{j=m+1}^n x_j \equiv 0 \pmod{2}\}$, Goldwasser and Hansen~\cite[Proposition~9.3]{GoldwasserHansen2024} observed that $\lambda(E(d, i), d) \ge i(K_{i, d-i})$ for all $1 \le i < d$, proved equality in the three cases $E(3,1)$ ($3/4$), $E(4,1)$ ($1/2$), and $E(4,2)$ ($3/8$) via lengthy case-by-case arguments~\cite[Theorems~7.2, 8.1, 8.4]{GoldwasserHansen2024}, and posed the following conjecture:
+
+\medskip
+\noindent\textbf{Conjecture~9.4 of Goldwasser and Hansen~\cite{GoldwasserHansen2024}.} \emph{For all integers $1 \le i < d$ (with $d \ge 3$), $\lambda(E(d, i), d) = i(K_{i, d-i})$.}
+\medskip
+
+\subsection{Main Results}
+
+We resolve Conjecture~9.4 completely and unconditionally, establishing not merely the asymptotic limit $\lambda(E(d, i), d) = i(K_{i, d-i})$, but the exact finite-dimension extremal number $\Lambda(E(d, i), n)$ for every $n \ge d \ge 3$, together with a self-contained finite proof of complete-bipartite extremality, global extremal rigidity, and the first exact irrational hypercube inducibility constants.
+
+\begin{theorem}[Universal Join-Graph Injection and Finite Global Bound]\label{thm:injection}
+Let $n \ge d \ge 2$ and $1 \le i < d$ be integers, and let $S \subseteq \{0,1\}^n$ be any vertex coloring. For each base vertex $v \in \{0,1\}^n$, define a simple graph $H_{S, v}$ on vertex set $[n] = \{1, \dots, n\}$ as follows:
+\begin{itemize}
+  \item If $v \in S$, put $\{u, w\} \in E(H_{S, v})$ if and only if $v \oplus e_u \oplus e_w \notin S$.
+  \item If $v \notin S$, partition $[n] = A_v \sqcup B_v$ with $A_v := \{u \in [n] : v \oplus e_u \in S\}$ and $B_v := [n] \setminus A_v$, and let $H_{S, v} := \overline{K_{A_v}} + G_{B_v}$ be the graph join of an empty graph on $A_v$ with the graph $G_{B_v}$ on $B_v$ whose edges are $\{u, w\} \in \binom{B_v}{2}$ with $v \oplus e_u \oplus e_w \in S$.
+\end{itemize}
+Then for every $d$-subset $D \in \binom{[n]}{d}$, if the $d$-subcube $C(v, D)$ containing $v$ with flip bits $D$ induces a copy of $E(d, i)$ in $S$, the induced subgraph $H_{S, v}[D]$ is isomorphic to $K_{i, d-i}$. Consequently, for every $v \in \{0,1\}^n$,
+\begin{equation}\label{eq:local-bound}
+  \Lambda_{\loc}(E(d, i), S, v) \;\le\; \ind(K_{i, d-i}, H_{S, v}) \;\le\; I(K_{i, d-i}, n),
+\end{equation}
+and globally over $Q_n$,
+\begin{equation}\label{eq:global-bound}
+  \Lambda(E(d, i), n) \;\le\; 2^{n-d}\, I(K_{i, d-i}, n), \qquad
+  \lambda(E(d, i), n) \;\le\; \frac{I(K_{i, d-i}, n)}{\binom{n}{d}}.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Self-Contained Finite Complete-Bipartite Extremality]\label{thm:bs-finite}
+For all integers $n \ge d \ge 3$ and $1 \le i < d$,
+\begin{equation}\label{eq:ibip}
+  I(K_{i, d-i}, n) \;=\; I_{\bip}(K_{i, d-i}, n) \;:=\; \max_{0 \le m \le n} \Bigl[\binom{m}{i}\binom{n-m}{d-i} + \mathbf{1}_{i \neq d-i}\binom{m}{d-i}\binom{n-m}{i}\Bigr].
+\end{equation}
+Moreover, any complete $t$-partite graph $K_{n_1, \dots, n_t}$ with $t \ge 3$ and $n_1 \ge \dots \ge n_t \ge 1$ has strictly fewer induced copies of $K_{i, d-i}$ than the $(t-1)$-partite graph obtained by merging $(n_{t-1}, n_t)$ whenever the merged pair contributes at least one copy (and always at most as many).
+\end{theorem}
+
+\begin{theorem}[Exact Finite Formula and Resolution of Conjecture~9.4]\label{thm:main}
+For all integers $n \ge d \ge 3$ and $1 \le i < d$:
+\begin{enumerate}
+  \item For every bipartition $[n] = P \sqcup P^c$ with $|P| = m$, the two-parity coloring $S_P := \{x \in \{0,1\}^n : |x \cap P| \equiv |x \cap P^c| \equiv 0 \pmod{2}\}$ satisfies $H_{S_P, v} = K_{P, P^c}$ identically at every vertex $v \in \{0,1\}^n$ and attains the exact count $\Lambda(E(d,i), S_P) = 2^{n-d}\,\ind(K_{i, d-i}, K_{m, n-m})$.
+  \item The exact finite-$n$ extremal number is
+  \begin{equation}\label{eq:exact-finite}
+  \begin{aligned}
+    \Lambda(E(d, i), n) &= 2^{n-d}\, I_{\bip}(K_{i, d-i}, n) \\
+    &= 2^{n-d} \max_{0 \le m \le n} \Bigl[\binom{m}{i}\binom{n-m}{d-i} + \mathbf{1}_{i \neq d-i}\binom{m}{d-i}\binom{n-m}{i}\Bigr].
+  \end{aligned}
+  \end{equation}
+  \item Taking $n \to \infty$ resolves Conjecture~9.4 of Goldwasser and Hansen~\cite{GoldwasserHansen2024} in full:
+  \begin{equation}\label{eq:conj94-resolved}
+    \lambda(E(d, i), d) = i(K_{i, d-i}) = \max_{x \in [0, 1/2]} \binom{d}{i}\bigl(x^i (1-x)^{d-i} + \mathbf{1}_{i \neq d-i}\, x^{d-i}(1-x)^i\bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[New Exact Values, Conjecture~9.2 Saturation, and First Irrational Inducibility]\label{cor:irrational}
+From Theorem~\ref{thm:main}, we obtain infinitely many new exact hypercube inducibilities (Table~\ref{tab:values}):
+\begin{itemize}
+  \item \emph{Balanced threshold ($i \ge (d-\sqrt{d})/2$):} $\lambda(E(d,i), d) = \binom{d}{i}2^{1-d}$ for $i \neq d-i$ and $\binom{d}{d/2}2^{-d}$ for $i = d-i$. In particular, $\lambda(E(5,2)) = \frac{5}{8}$ (exact saturation of Goldwasser--Hansen's Conjecture~9.2 threshold $5/8$), $\lambda(E(6,2)) = \frac{15}{32}$, $\lambda(E(6,3)) = \frac{5}{16}$, $\lambda(E(7,3)) = \frac{35}{64}$, $\lambda(E(8,3)) = \frac{7}{16}$, and $\lambda(E(8,4)) = \frac{35}{128}$.
+  \item \emph{Asymmetric rational optima:} $\lambda(E(5,1)) = \frac{5}{12}$ (attained uniquely at the irrational partition ratio $x^* = \frac{3-\sqrt{3}}{6}$) and $\lambda(E(7,2)) = \frac{28}{81}$ (attained at $x^* = \frac{1}{3}$).
+  \item \emph{First irrational hypercube inducibilities:}
+  \begin{align*}
+    \lambda(E(6,1)) &= \frac{10\sqrt{10} - 28}{9} \notin \mathbb{Q}, &
+    \lambda(E(7,1)) &= \frac{28\sqrt{10} - 35}{135} \notin \mathbb{Q}, \\
+    \lambda(E(8,2)) &= \frac{35\sqrt{5} - 77}{4} \notin \mathbb{Q},
+  \end{align*}
+  and $\lambda(E(8,1)) \approx 0.3926992422$ is an algebraic number of degree~$6$.
+\end{itemize}
+\end{corollary}
+
+\begin{theorem}[Global Extremal Rigidity]\label{thm:rigidity}
+Let $n \ge d \ge 3$ and $1 \le i < d$. Suppose $S \subseteq \{0,1\}^n$ is a coloring with $\Lambda(E(d,i), S) = \Lambda(E(d,i), n)$ such that every $n$-vertex graph achieving $I(K_{i,d-i}, n)$ is complete bipartite (in particular, this holds unconditionally for $K_{1,2}$ and $K_{2,2}$ for all $n \ge 4$, and for all $16$ pairs with $3 \le d \le n \le 6$). Then $S$ is isomorphic under $B_n$ to $S_m$ for an optimal split $m \in \{1, \dots, n-1\}$; equivalently, there exist a bipartition $[n] = P \sqcup P^c$ ($|P| = m$) and $(p_1, p_2) \in \{0,1\}^2$ such that $x \in S \iff |x \cap P| \equiv p_1 \pmod{2}$ and $|x \cap P^c| \equiv p_2 \pmod{2}$.
+\end{theorem}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/two_parity_inducibility.pdf}
+  \caption{\textbf{(a)} Exact finite-$n$ hypercube densities $\lambda(E(d,i), n) = I_{\bip}(K_{i,d-i}, n)/\binom{n}{d}$ from Theorem~\ref{thm:main} converging to their exact limits $\lambda(E(d,i), d)$ (dotted lines) for five newly resolved configurations in $Q_5, Q_6, Q_7$. \textbf{(b)} Asymptotic density curves $f_{d,i}(x)$ illustrating symmetry breaking away from $x = 1/2$ at $E(5,1)$ ($5/12$), exact saturation of the Conjecture~9.2 threshold at $E(5,2)$ ($5/8$), and the first exact irrational hypercube inducibility $\lambda(E(6,1)) = (10\sqrt{10}-28)/9 \notin \mathbb{Q}$.}
+  \label{fig:main}
+\end{figure}
+
+\section{Proof of Theorem~\ref{thm:injection}: The Join-Graph Local Injection}
+
+We first record the exact parity characterization of $B_d$-copies of $E(d, i)$ containing a base vertex $v \in \{0,1\}^n$.
+
+\begin{lemma}[Parity-Signature Characterization]\label{lem:parity-char}
+Let $v \in \{0,1\}^n$ and $D \in \binom{[n]}{d}$. The $d$-subcube $C(v, D) := \{v \oplus \mathbf{1}_X : X \subseteq D\}$ induces a copy of $E(d, i)$ in $S \subseteq \{0,1\}^n$ if and only if there exist a bipartition $D = I \sqcup J$ with $|I| = i$, $|J| = d - i$, and a parity pair $(p_I, p_J) \in \{0,1\}^2$ such that for every $X \subseteq D$,
+\begin{equation}\label{eq:parity-char}
+  v \oplus \mathbf{1}_X \in S \;\iff\; |X \cap I| \equiv p_I \pmod{2} \;\text{ and }\; |X \cap J| \equiv p_J \pmod{2}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Every hypercube automorphism $\varphi \in B_d$ permutes the $d$ coordinates of $D$ (mapping $\{1,\dots,i\}$ to some $i$-subset $I \subseteq D$ and $\{i+1,\dots,d\}$ to $J = D \setminus I$) and XORs with a fixed vector $c \in \{0,1\}^d$. Translating by $c$ shifts the mod-$2$ sum on $I$ by $p_I := \sum_{u \in I} c_u \pmod{2}$ and on $J$ by $p_J := \sum_{w \in J} c_w \pmod{2}$. Conversely, any $(I, J, p_I, p_J)$ is realized by choosing $c$ with the corresponding block parities (possible because $|I| = i \ge 1$ and $|J| = d-i \ge 1$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:injection}]
+Fix $v \in \{0,1\}^n$ and let $D \in \binom{[n]}{d}$ be any flip-bit set such that $C(v, D)$ induces a copy of $E(d, i)$ in $S$. By Lemma~\ref{lem:parity-char}, there exist a partition $D = I \sqcup J$ ($|I|=i, |J|=d-i$) and $(p_I, p_J) \in \{0,1\}^2$ satisfying~\eqref{eq:parity-char}. We verify directly that for all distinct $u, w \in D$,
+\[
+  \{u, w\} \in E(H_{S, v}) \;\iff\; (u \in I,\, w \in J) \;\text{ or }\; (u \in J,\, w \in I),
+\]
+so $H_{S, v}[D] \cong K_{i, d-i}$. By~\eqref{eq:parity-char} applied to $X = \emptyset$, $v \in S$ holds if and only if $(p_I, p_J) = (0, 0)$.
+
+\medskip
+\noindent\textbf{Case 1: $v \in S$, so $(p_I, p_J) = (0, 0)$.}
+For any distinct $u, w \in D$, applying~\eqref{eq:parity-char} to $X = \{u, w\}$ gives $v \oplus e_u \oplus e_w \in S$ if and only if $(|\{u,w\}\cap I|, |\{u,w\}\cap J|) \in \{(2,0), (0,2)\}$, i.e., $u$ and $w$ lie in the same part of $I \sqcup J$. By definition of $H_{S,v}$ when $v \in S$, $\{u, w\} \in E(H_{S,v}) \iff v \oplus e_u \oplus e_w \notin S$, which holds precisely when one of $u, w$ lies in $I$ and the other lies in $J$. Thus $H_{S, v}[D] \cong K_{i, d-i}$.
+
+\medskip
+\noindent\textbf{Case 2: $v \notin S$, so $(p_I, p_J) \in \{(1, 0), (0, 1), (1, 1)\}$.}
+Recall that $A_v = \{u \in [n] : v \oplus e_u \in S\}$, $B_v = [n] \setminus A_v$, and $H_{S, v} = \overline{K_{A_v}} + G_{B_v}$.
+\begin{itemize}
+  \item \emph{Subcase 2a: $(p_I, p_J) = (1, 0)$.} Applying~\eqref{eq:parity-char} to $X = \{u\}$ ($u \in D$) yields $v \oplus e_u \in S \iff u \in I$, hence $I \subseteq A_v$ and $J \subseteq B_v$. For any distinct $u, w \in J \subseteq B_v$, $(|\{u,w\}\cap I|, |\{u,w\}\cap J|) = (0, 2) \equiv (0, 0) \neq (1, 0)$, so $v \oplus e_u \oplus e_w \notin S$; thus $J$ is an independent set in $G_{B_v}$. Since $A_v$ is independent in $H_{S,v}$ and all edges between $A_v$ and $B_v$ are present in the join $\overline{K_{A_v}} + G_{B_v}$, we obtain $H_{S,v}[D] \cong K_{i, d-i}$.
+  \item \emph{Subcase 2b: $(p_I, p_J) = (0, 1)$.} By identical symmetry with $I$ and $J$ swapped, $J \subseteq A_v$, $I \subseteq B_v$, and $I$ is independent in $G_{B_v}$, whence $H_{S,v}[D] \cong K_{i, d-i}$.
+  \item \emph{Subcase 2c: $(p_I, p_J) = (1, 1)$.} For every $u \in D$, $(|\{u\}\cap I|, |\{u\}\cap J|) \in \{(1,0), (0,1)\} \neq (1,1)$, so $v \oplus e_u \notin S$, whence $D \subseteq B_v$. For any distinct $u, w \in D$, applying~\eqref{eq:parity-char} to $X = \{u, w\}$ gives $v \oplus e_u \oplus e_w \in S \iff (|\{u,w\}\cap I|, |\{u,w\}\cap J|) = (1, 1)$, i.e., one of $u, w$ lies in $I$ and the other lies in $J$. By definition of $G_{B_v}$, $H_{S,v}[D] = G_{B_v}[D] \cong K_{i, d-i}$.
+\end{itemize}
+In all four cases, the map $C(v, D) \mapsto D$ is an injection from the set of $d$-subcubes containing $v$ that induce $E(d,i)$ into the set of induced copies of $K_{i, d-i}$ in $H_{S,v}$, proving~\eqref{eq:local-bound}. Finally, every $d$-subcube of $Q_n$ contains exactly $2^d$ vertices, so double counting pairs $(v, C)$ with $v \in C$ and $C$ inducing $E(d,i)$ gives
+\[
+  2^d\,\Lambda(E(d,i), S) \;=\; \sum_{v \in \{0,1\}^n} \Lambda_{\loc}(E(d,i), S, v) \;\le\; 2^n\, I(K_{i, d-i}, n).
+\]
+Dividing by $2^d$ (and by $\binom{n}{d}2^{n-d}$) yields~\eqref{eq:global-bound}.
+\end{proof}
+
+\begin{remark}[Why the Join Graph Unifies Ten Pages of Case Analysis]
+In~\cite[Theorems~7.2, 8.1, 8.4]{GoldwasserHansen2024}, the case $v \notin S$ was analyzed by separately counting Subcases~2a--2b (Type~I) and Subcase~2c (Type~II) in terms of the edge count of $G_{B_v}$ and bounding their sum via ad hoc graph inequalities such as Tur\'an's theorem on auxiliary triangle-free graphs. Viewing the sum instead as induced copies of $K_{i, d-i}$ inside the single join graph $\overline{K_{A_v}} + G_{B_v}$ eliminates all edge-count trade-offs in one stroke and applies uniformly to every $(d, i)$.
+\end{remark}
+
+\section{Self-Contained Finite Complete-Bipartite Extremality and Proof of Theorem~\ref{thm:main}}
+
+To make our resolution of Conjecture~9.4 and the finite-$n$ identity~\eqref{eq:exact-finite} completely self-contained---and directly formalizable without external dependencies in Lean~4---we give a short, purely elementary finite proof of Theorem~\ref{thm:bs-finite} (originally due to Brown and Sidorenko~\cite{BrownSidorenko1994}, building on Zykov~\cite{Zykov1949}).
+
+\begin{lemma}[Neighborhood-Class Zykov Symmetrization]\label{lem:zykov}
+Let $r, s \ge 1$ and let $G$ be any simple graph on $n$ vertices. Partition $V(G)$ into neighborhood-equivalence classes ($u \equiv v \iff N_G(u) = N_G(v)$). If there exist two distinct equivalence classes $C_1, C_2$ (of sizes $k_1, k_2 \ge 1$) with no edges between them, let $G_{1 \to 2}$ (resp.\ $G_{2 \to 1}$) be the graph obtained by replacing every vertex in $C_2$ by a non-adjacent clone of $C_1$ (resp.\ replacing $C_1$ by clones of $C_2$). Then
+\begin{equation}\label{eq:zykov-weighted}
+  k_1\,\ind(K_{r,s}, G_{1\to 2}) + k_2\,\ind(K_{r,s}, G_{2\to 1}) \;\ge\; (k_1 + k_2)\,\ind(K_{r,s}, G).
+\end{equation}
+Consequently, $\max\bigl(\ind(K_{r,s}, G_{1\to 2}), \ind(K_{r,s}, G_{2\to 1})\bigr) \ge \ind(K_{r,s}, G)$ with strictly fewer equivalence classes. Iterating at most $n$ times yields a complete multipartite graph $K_{n_1, \dots, n_t}$ with $\ind(K_{r,s}, K_{n_1,\dots,n_t}) \ge \ind(K_{r,s}, G)$.
+\end{lemma}
+\begin{proof}
+Because $C_1 \cup C_2$ is an independent set in $G$, any induced copy $D$ of $K_{r,s}$ in $G$ meeting $C_1 \cup C_2$ must place all vertices of $D \cap (C_1 \cup C_2)$ inside a single bipartition class of $K_{r,s}$, so $t := |D \cap (C_1 \cup C_2)| \in \{r, s\}$ and $W := D \setminus (C_1 \cup C_2)$ is a $(r+s-t)$-subset of $V \setminus (C_1 \cup C_2)$. Let $a_t(C_1)$ (resp.\ $a_t(C_2)$) be the number of such $W$ that complete any $t$-subset of $C_1$ (resp.\ $C_2$) to an induced $K_{r,s}$, and let $a_t(C_1, C_2)$ be the number of $W$ completing any mixed $t$-subset meeting both $C_1$ and $C_2$. Any $W$ valid for a mixed subset has its adjacent part in $N_G(C_1) \cap N_G(C_2)$ and its non-adjacent part outside $N_G(C_1) \cup N_G(C_2)$, so it is valid for both $C_1$ and $C_2$; hence $a_t(C_1, C_2) \le \min(a_t(C_1), a_t(C_2))$.
+
+Copies disjoint from $C_1 \cup C_2$ are unchanged in $G, G_{1\to 2}, G_{2\to 1}$. For each $t \in \{r, s\}$, the contribution of copies with $|D \cap (C_1 \cup C_2)| = t$ is
+\[
+  T_G(t) = \binom{k_1}{t} a_t(C_1) + \binom{k_2}{t} a_t(C_2) + \Bigl(\binom{k_1+k_2}{t} - \binom{k_1}{t} - \binom{k_2}{t}\Bigr) a_t(C_1, C_2),
+\]
+whereas $T_{1\to 2}(t) = \binom{k_1+k_2}{t} a_t(C_1)$ and $T_{2\to 1}(t) = \binom{k_1+k_2}{t} a_t(C_2)$. For every $t \ge 1$, the elementary absorption identity $t\binom{m}{t} = m\binom{m-1}{t-1}$ yields
+\begin{equation}\label{eq:binom-convex}
+  k_1 \binom{k_1+k_2}{t} = \frac{k_1(k_1+k_2)}{t}\binom{k_1+k_2-1}{t-1} \ge \frac{k_1(k_1+k_2)}{t}\binom{k_1-1}{t-1} = (k_1+k_2)\binom{k_1}{t},
+\end{equation}
+and symmetrically $k_2\binom{k_1+k_2}{t} \ge (k_1+k_2)\binom{k_2}{t}$. Writing $a_t(C_j) = a_t(C_1, C_2) + \delta_j$ with $\delta_j \ge 0$ gives
+\begin{align*}
+  k_1 T_{1\to 2}(t) + k_2 T_{2\to 1}(t) - (k_1+k_2) T_G(t)
+  &= \Bigl(k_1\binom{k_1+k_2}{t} - (k_1+k_2)\binom{k_1}{t}\Bigr)\delta_1 \\
+  &\quad + \Bigl(k_2\binom{k_1+k_2}{t} - (k_1+k_2)\binom{k_2}{t}\Bigr)\delta_2 \;\ge\; 0.
+\end{align*}
+Summing over $t \in \{r, s\}$ (once if $r=s$) proves~\eqref{eq:zykov-weighted}. Merging $C_1$ and $C_2$ into a single neighborhood class strictly reduces the number of classes, so the iteration terminates at a graph whose classes are pairwise completely adjacent, i.e., a complete multipartite graph.
+\end{proof}
+
+\begin{lemma}[Two-Line Vandermonde Part-Merge]\label{lem:vandermonde}
+Let $1 \le r \le s$ with $r + s \ge 3$ (so $s \ge 2$), and let $K_{n_1, \dots, n_t}$ be a complete $t$-partite graph with $t \ge 3$ and $n_1 \ge n_2 \ge \dots \ge n_t \ge 1$. Merging the two smallest parts $a := n_{t-1}$ and $b := n_t$ into a single part of size $a + b$ increases $\ind(K_{r,s}, \cdot)$ by $G_{a,b} - L_{a,b} \ge 0$, with strict inequality whenever $L_{a,b} > 0$ (and always strictly for $r = 1, s = 2$).
+\end{lemma}
+\begin{proof}
+Set $c := n_1$, so $c \ge a \ge b \ge 1$. Merging parts $a$ and $b$ loses $L_{a,b} = \binom{a}{r}\binom{b}{s} + \mathbf{1}_{r\neq s}\binom{a}{s}\binom{b}{r}$ copies between those two parts and gains at least the new copies paired with the largest part $c$:
+\[
+  G_{a,b} \;\ge\; \binom{c}{r}\Delta_s(a, b) + \mathbf{1}_{r\neq s}\binom{c}{s}\Delta_r(a, b),
+  \qquad \Delta_k(a, b) := \binom{a+b}{k} - \binom{a}{k} - \binom{b}{k}.
+\]
+By Vandermonde's identity, for every $k \ge 2$, $\Delta_k(a, b) = \sum_{j=1}^{k-1} \binom{a}{j}\binom{b}{k-j} \ge a\binom{b}{k-1} \ge b\binom{b}{k-1} \ge k\binom{b}{k}$, where the last step is $k\binom{b}{k} = (b-k+1)\binom{b}{k-1} \le b\binom{b}{k-1}$. We check all four regimes:
+\begin{itemize}
+  \item \emph{$r = s \ge 2$:} $G_{a,b} \ge \binom{c}{r}\Delta_r(a,b) \ge \binom{a}{r}\cdot r\binom{b}{r} = r\,L_{a,b} \ge 2\,L_{a,b}$.
+  \item \emph{$r = 1, s = 2$:} $\Delta_2(a, b) = ab$ and $\Delta_1(a,b) = 0$, so $G_{a,b} \ge c\cdot ab > \frac{a+b-2}{2} ab = a\binom{b}{2} + b\binom{a}{2} = L_{a,b}$ strictly since $2c \ge a + b > a + b - 2$.
+  \item \emph{$r = 1, s \ge 3$:} Keeping both end terms $j = 1$ and $j = s-1$ of Vandermonde gives $\Delta_s(a, b) \ge a\binom{b}{s-1} + b\binom{a}{s-1}$, so
+  \[
+    G_{a,b} \ge c\bigl(a\binom{b}{s-1} + b\binom{a}{s-1}\bigr) \ge a\cdot s\binom{b}{s} + b\cdot s\binom{a}{s} = s\,L_{a,b} \ge 3\,L_{a,b}.
+  \]
+  \item \emph{$2 \le r < s$ ($s \ge 3$):} $G_{a,b} \ge \binom{a}{r}\cdot s\binom{b}{s} + \binom{a}{s}\cdot r\binom{b}{r} \ge 2\,L_{a,b}$.
+\end{itemize}
+In every case $G_{a,b} \ge L_{a,b}$, with strict inequality whenever $L_{a,b} > 0$ (and always for $K_{1,2}$).
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:bs-finite} and~\ref{thm:main}]
+Theorem~\ref{thm:bs-finite} follows immediately by combining Lemma~\ref{lem:zykov} with repeated application of Lemma~\ref{lem:vandermonde} down to $t = 2$ parts.
+
+For Theorem~\ref{thm:main}(1), let $[n] = P \sqcup P^c$ with $|P| = m$, and let $S_P = \{x \in \{0,1\}^n : |x \cap P| \equiv |x \cap P^c| \equiv 0 \pmod{2}\}$. For any $v \in \{0,1\}^n$, set $p_1 := |v \cap P| \pmod{2}$ and $p_2 := |v \cap P^c| \pmod{2}$. A direct check of the four cases of $(p_1, p_2) \in \{0,1\}^2$ shows:
+\begin{itemize}
+  \item $(0,0)$ ($v \in S_P$): $v \oplus e_u \oplus e_w \notin S_P \iff u, w$ lie in opposite blocks of $P \sqcup P^c$, so $H_{S_P, v} = K_{P, P^c}$.
+  \item $(1,0)$ ($v \notin S_P$): $A_v = P$, $B_v = P^c$, and $E(G_{B_v}) = \emptyset$, so $H_{S_P, v} = \overline{K_P} + \overline{K_{P^c}} = K_{P, P^c}$.
+  \item $(0,1)$ ($v \notin S_P$): symmetrically $A_v = P^c$, $B_v = P$, $E(G_{B_v}) = \emptyset$, so $H_{S_P, v} = K_{P, P^c}$.
+  \item $(1,1)$ ($v \notin S_P$): $A_v = \emptyset$, $B_v = [n]$, and $v \oplus e_u \oplus e_w \in S_P \iff u, w$ lie in opposite blocks of $P \sqcup P^c$, so $H_{S_P, v} = G_{B_v} = K_{P, P^c}$.
+\end{itemize}
+Hence $H_{S_P, v} = K_{P, P^c}$ at every vertex $v \in \{0,1\}^n$, so Theorem~\ref{thm:injection} yields the upper bound $\Lambda_{\loc}(E(d,i), S_P, v) \le \ind(K_{i, d-i}, K_{P, P^c})$. Conversely, every $d$-subset $D = I \sqcup J$ inducing $K_{i, d-i}$ in $K_{P, P^c}$ has $I \subseteq P$ and $J \subseteq P^c$ (or vice versa), so $C(v, D)$ satisfies~\eqref{eq:parity-char} with $(p_I, p_J) = (p_1, p_2)$ (or $(p_2, p_1)$) and thus induces $E(d,i)$ in $S_P$. Therefore $\Lambda_{\loc}(E(d,i), S_P, v) = \ind(K_{i,d-i}, K_{m,n-m})$ at every vertex $v$; summing over all $2^n$ vertices and dividing by $2^d$ gives $\Lambda(E(d,i), S_P) = 2^{n-d}\,\ind(K_{i,d-i}, K_{m,n-m})$.
+
+Combining this exact lower bound maximized over $m \in \{0,\dots,n\}$ with Theorem~\ref{thm:injection}~\eqref{eq:global-bound} and Theorem~\ref{thm:bs-finite} yields~\eqref{eq:exact-finite}. Dividing~\eqref{eq:exact-finite} by $\binom{n}{d}2^{n-d}$ and letting $n \to \infty$ (writing $m = \lfloor x n \rfloor$, $x \in [0,1/2]$, so $\binom{m}{i}\binom{n-m}{d-i}/\binom{n}{d} \to \binom{d}{i}x^i(1-x)^{d-i}$ uniformly on $[0, 1/2]$) proves~\eqref{eq:conj94-resolved} and settles Conjecture~9.4 of~\cite{GoldwasserHansen2024}.
+\end{proof}
+
+\section{Exact Values, First Irrational Inducibility, and Extremal Rigidity}
+
+\subsection{Symmetry Breaking and Irrationality of \texorpdfstring{$\lambda(E(6,1))$}{lambda(E(6,1))}}
+
+Expanding $f_{d,i}(\frac{1}{2} + t)$ around $t = 0$ yields the second-order coefficient proportional to $2\bigl(\binom{i}{2}+\binom{d-i}{2}-i(d-i)\bigr) = (d-2i)^2 - d$, recovering Brown and Sidorenko's exact balanced threshold~\cite{BrownSidorenko1994}: $x^* = \frac{1}{2}$ maximizes $f_{d,i}(x)$ if and only if $(d-2i)^2 \le d$, i.e., $i \ge (d-\sqrt{d})/2$. Table~\ref{tab:values} compiles the exact inducibility constants for all $15$ configurations with $3 \le d \le 8$ and $1 \le i \le \lfloor d/2 \rfloor$, of which $12$ are newly proved exact by Theorem~\ref{thm:main}.
+
+\begin{table}[t]
+\centering
+\caption{Exact hypercube inducibility constants $\lambda(E(d,i), d) = i(K_{i,d-i})$ for $3 \le d \le 8$ from Theorem~\ref{thm:main}. Entries marked $\dagger$ were proved earlier in~\cite{GoldwasserHansen2024}; all $12$ entries with $d \ge 5$ are newly established here, including the first exact irrational hypercube inducibilities.}
+\label{tab:values}
+\small
+\begin{tabular}{@{}clllll@{}}
+\toprule
+$E(d,i)$ & Graph & Optimal split $x^*$ & Exact $\lambda(E(d,i), d)$ & Decimal & Type \\
+\midrule
+$E(3,1)^\dagger$ & $K_{1,2}$ & $1/2$ & $3/4$ & $0.7500000000$ & Balanced rational \\
+$E(4,1)^\dagger$ & $K_{1,3}$ & $1/2$ & $1/2$ & $0.5000000000$ & Balanced rational \\
+$E(4,2)^\dagger$ & $K_{2,2}$ & $1/2$ & $3/8$ & $0.3750000000$ & Balanced rational \\
+\midrule
+$E(5,1)$ & $K_{1,4}$ & $(3-\sqrt{3})/6$ & $5/12$ & $0.4166666667$ & Asym.\ rational \\
+$E(5,2)$ & $K_{2,3}$ & $1/2$ & $5/8$ & $0.6250000000$ & Balanced (Conj.~9.2!) \\
+$E(6,1)$ & $K_{1,5}$ & $\frac{1}{2}-\frac{\sqrt{6\sqrt{10}-15}}{6}$ & $\frac{10\sqrt{10}-28}{9}$ & $0.4025307335$ & \textbf{1st irrational} \\
+$E(6,2)$ & $K_{2,4}$ & $1/2$ & $15/32$ & $0.4687500000$ & Balanced rational \\
+$E(6,3)$ & $K_{3,3}$ & $1/2$ & $5/16$ & $0.3125000000$ & Balanced rational \\
+$E(7,1)$ & $K_{1,6}$ & $\frac{1}{2}-\frac{\sqrt{60\sqrt{10}-75}}{30}$ & $\frac{28\sqrt{10}-35}{135}$ & $0.3966205517$ & Irrational \\
+$E(7,2)$ & $K_{2,5}$ & $1/3$ & $28/81$ & $0.3456790123$ & Asym.\ rational \\
+$E(7,3)$ & $K_{3,4}$ & $1/2$ & $35/64$ & $0.5468750000$ & Balanced rational \\
+$E(8,1)$ & $K_{1,7}$ & deg-$6$ algebraic & deg-$6$ algebraic & $0.3926992422$ & Degree-$6$ irrational \\
+$E(8,2)$ & $K_{2,6}$ & $\frac{1}{2}-\frac{\sqrt{\sqrt{5}-2}}{2}$ & $\frac{35\sqrt{5}-77}{4}$ & $0.3155948031$ & Irrational \\
+$E(8,3)$ & $K_{3,5}$ & $1/2$ & $7/16$ & $0.4375000000$ & Balanced rational \\
+$E(8,4)$ & $K_{4,4}$ & $1/2$ & $35/128$ & $0.2734375000$ & Balanced rational \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Corollary~\ref{cor:irrational} for $E(5,1)$ and $E(6,1)$]
+Set $u := x(1-x) \in [0, 1/4]$. For $E(5,1)$, $x^3 + (1-x)^3 = 1 - 3u$, so $f_{5,1}(x) = 5u(1-3u)$ satisfies $\frac{5}{12} - f_{5,1}(x) = \frac{5}{12}(6u-1)^2 \ge 0$, with unique maximum $\frac{5}{12}$ at $u = \frac{1}{6}$, i.e., $x^* = \frac{3-\sqrt{3}}{6}$.
+
+For $E(6,1)$, $x^4 + (1-x)^4 = (1-2u)^2 - 2u^2 = 1 - 4u + 2u^2$, so $f_{6,1}(x) = 6u(1 - 4u + 2u^2)$ on $u \in [0, 1/4]$. Differentiating with respect to $u$ gives $6(1 - 8u + 6u^2) = 0$, whose unique root in $[0, 1/4]$ is $u^* = (4-\sqrt{10})/6 \approx 0.139620$, attaining the strict global maximum
+\[
+  \lambda(E(6,1)) = 6 u^*(1 - 4u^* + 2(u^*)^2) = \frac{10\sqrt{10} - 28}{9} \approx 0.4025307335.
+\]
+Its minimal polynomial is $9\lambda^2 + 56\lambda - 24 = 0$, i.e., $(9\lambda + 28)^2 = 1000 = 10 \cdot 10^2$; since $\sqrt{10} \notin \mathbb{Q}$, $\lambda(E(6,1))$ is strictly irrational. Similarly, $f_{7,1}(x) = 7u(1-5u+5u^2)$ peaks at $u^* = (5-\sqrt{10})/15$ with value $(28\sqrt{10}-35)/135$, and $f_{8,2}(x) = 28u^2(1-4u+2u^2)$ peaks at $u^* = (3-\sqrt{5})/4$ with value $(35\sqrt{5}-77)/4$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:rigidity}: Global Extremal Rigidity}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rigidity}]
+Suppose $S \subseteq \{0,1\}^n$ achieves $\Lambda(E(d,i), S) = 2^{n-d}\, I(K_{i,d-i}, n) > 0$. Then equality must hold in~\eqref{eq:local-bound} at \emph{every} vertex $v \in \{0,1\}^n$: $H_{S, v}$ is an extremal graph for $I(K_{i,d-i}, n)$---hence complete bipartite $K_{P_1(v), P_2(v)}$ with non-empty parts $P_1(v), P_2(v)$ by hypothesis---and \emph{every} induced copy $D$ of $K_{i, d-i}$ in $H_{S,v}$ must arise from a good $d$-subcube $C(v, D)$ inducing $E(d, i)$ in $S$.
+
+Since $\Lambda(E(d,i), S) > 0$ and $E(d,i) \neq \emptyset$, there exists a base vertex $v_0 \in S$. Let $P := P_1(v_0)$ and $P^c := P_2(v_0)$. Because $I(K_{i,d-i}, n) > 0$, every coordinate $u \in [n]$ belongs to at least one induced copy $D$ of $K_{i,d-i}$ in $H_{S, v_0} = K_{P, P^c}$; since $C(v_0, D)$ induces $E(d,i)$ with $v_0 \in S$, every weight-$1$ neighbor satisfies $v_0 \oplus e_u \notin S$. Moreover, for any distinct $u, w \in [n]$, $v_0 \oplus e_u \oplus e_w \in S \iff \{u, w\} \notin E(H_{S,v_0}) \iff (u, w \in P) \text{ or } (u, w \in P^c)$.
+
+Now consider any vertex $w_1 = v_0 \oplus e_{u_1} \notin S$ with $u_1 \in P$. Its set $A_{w_1} = \{u \in [n] : w_1 \oplus e_u \in S\} = \{u \in [n] : v_0 \oplus e_{u_1} \oplus e_u \in S\}$ is precisely $P$ (as $u = u_1$ gives $v_0 \in S$, $u \in P \setminus \{u_1\}$ gives $v_0 \oplus e_{u_1} \oplus e_u \in S$, and $u \in P^c$ gives $v_0 \oplus e_{u_1} \oplus e_u \notin S$). Thus $B_{w_1} = P^c$, and the join $H_{S, w_1} = \overline{K_P} + G_{P^c}$ already contains all edges between $P$ and $P^c$. Since $H_{S, w_1}$ is complete bipartite and $P \neq \emptyset$, $G_{P^c}$ must be empty (any edge in $P^c$ would form a triangle with $u_1 \in P$), so $H_{S, w_1} = K_{P, P^c}$ identically! Symmetrically, $H_{S, w_2} = K_{P, P^c}$ for every $w_2 = v_0 \oplus e_{u_2}$ with $u_2 \in P^c$.
+
+Now let $v \in \{0,1\}^n$ be any vertex at Hamming distance $k$ from $v_0$, and assume inductively that $H_{S, x} = K_{P, P^c}$ and $S(x) = \mathbf{1}[|x \cap P| \equiv |v_0 \cap P| \wedge |x \cap P^c| \equiv |v_0 \cap P^c| \pmod{2}]$ for all vertices $x$ at distance $\le k$. If $x \in S$, every weight-$1$ neighbor lies outside $S$ and $x \oplus e_u \oplus e_w \in S$ iff $u, w$ lie in the same block of $P \sqcup P^c$, forcing $A_{x \oplus e_u} = P$ (for $u \in P$) or $P^c$ (for $u \in P^c$) and $H_{S, x \oplus e_u} = K_{P, P^c}$. If $x \notin S$ with $H_{S, x} = K_{P, P^c}$, then any two coordinates in $P$ (or in $P^c$) have identical membership for $S(x \oplus e_\cdot)$ (Lean theorem \texttt{global\_rigidity\_step}): indeed, if $u, u' \in P$ had $S(x \oplus e_u) \neq S(x \oplus e_{u'})$, then one would lie in $A_x$ and the other in $B_x$, forcing an edge $\{u, u'\} \in E(H_{S, x})$, contradicting $H_{S, x} = K_{P, P^c}$. Since $x$ already has a neighbor at distance $k-1$ (either in $P$ or in $P^c$) whose membership in $S$ is fixed by the induction hypothesis, all values $S(x \oplus e_u)$ are uniquely forced to match the two-parity coloring, and $H_{S, x \oplus e_u} = K_{P, P^c}$ propagates to distance $k + 1$. By induction on $k = 0, \dots, n$, $S$ equals the translated two-parity coloring on $P \sqcup P^c$.
+\end{proof}
+
+\subsection{Exact Boundary Phenomena: \texorpdfstring{$d = 2$}{d = 2} and \texorpdfstring{$r \ge 3$}{r >= 3} Parity Blocks}
+
+Theorem~\ref{thm:injection} holds for $d = 2, i = 1$ ($E(2,1) = \{(0,0)\}$), yielding $\Lambda(E(2,1), n) \le 2^{n-2} I(K_{1,1}, n) = 2^{n-2}\binom{n}{2}$, which is strictly loose because $K_{1,1} = K_2$ is maximized by $K_n$ rather than a bipartite graph (indeed $\lambda(E(2,1), 2) = \lambda(2,1) \le 0.67763544 < 1$~\cite{Eriksson2026HypercubeStats}).
+
+Likewise, consider the $r$-part generalization $E(d; i_1, \dots, i_r) := \{x \in \{0,1\}^d : \sum_{j \in I_t} x_j \equiv 0 \pmod{2}\ \forall t = 1, \dots, r\}$ ($r \ge 3$). At any vertex $v \in S$, weight-$2$ non-members still produce an exact injection into induced copies of $K_{i_1, \dots, i_r}$. However, at $v \notin S$ with exactly one odd block parity $(1, 0, \dots, 0)$, we have $A_v = I_1$ and $B_v = I_2 \sqcup \dots \sqcup I_r$, while \emph{every} weight-$2$ flip inside $B_v$ preserves parity $(1, 0, \dots, 0)$ and hence lies outside $S$. Consequently $G_{B_v}$ is empty and weight-$2$ graph edges cannot separate $I_2, \dots, I_r$ (verified explicitly for $E(3; 1, 1, 1) = \{(0,0,0)\}$ in \texttt{verify\_zero\_float.py}).
+
+\begin{openproblem}[Multi-Parity Hypercube Inducibility for $r \ge 3$]
+Does $\lambda(E(d; i_1, \dots, i_r), d) = i(K_{i_1, \dots, i_r})$ hold for $r \ge 3$ parity blocks when $d \ge r + 1$, perhaps via a weight-$3$ hypergraph extension of the join-graph injection at vertices $v \notin S$?
+\end{openproblem}
+
+\section{Universal Formal Verification in Lean~4 and Independent Audits}
+
+The companion MIT-licensed repository
+\begin{center}
+  \url{https://github.com/lluiseriksson/hypercube-two-parity-conjecture}
+\end{center}
+provides three independent verification layers run continuously in Ubuntu GitHub Actions CI:
+\begin{enumerate}
+  \item \textbf{Zero-dependency constructive Lean~4.31.0 formalization} (under \texttt{lean/}): compiles with \texttt{-DwarningAsError=true}, zero warnings, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and \emph{zero} use of \texttt{Classical.choice} (only \texttt{propext} and \texttt{Quot.sound}, audited across all $13$ \texttt{\#print axioms} statements in \texttt{Main.lean}). Crucially, rather than checking finite arithmetic alone, Lean universally proves the core mathematical theorems for all $n, d, i, S$: Theorem~\ref{thm:injection}'s pointwise injection (\texttt{join\_graph\_injection}), exact local-graph and lower-bound identities for $S_P$, the neighborhood-class Zykov weighted inequality, all four cases of the Vandermonde part-merge Lemma~\ref{lem:vandermonde}, the rigidity propagation step, the universal $E(5,1)$ completed-square proof, and the irrationality of $\lambda(E(6,1)) = (10\sqrt{10}-28)/9$. The finite-set double-counting step~\eqref{eq:global-bound} and asymptotic limit $n \to \infty$~\eqref{eq:conj94-resolved} follow from elementary counting in Sections~2--3.
+  \item \textbf{Primary AST-audited zero-float stdlib verifier} (\texttt{verify/verify\_zero\_float.py}, $6/6$ PASS): scans all $2^{16} = 65{,}536$ colorings of $Q_4$ for $E(3,1), E(4,1), E(4,2)$ (confirming exact $\Lambda$, $0$ injection violations, and $100\%$ global uniqueness of $S_m$); scans all $33{,}856$ graphs on $n \in \{4, 5, 6\}$ across all $16$ pairs $(n, K_{i, d-i})$ ($0$ non-bipartite extremizers); checks all $28{,}452$ multipartite integer partitions for $d \le 7, n \le 20$; checks $H_{S_m, v} = K_{m, n-m}$ and exact counts on $Q_5, Q_6, Q_7$; and verifies Table~\ref{tab:values} in exact $\mathbb{Q}$, $\mathbb{Q}(\sqrt{10})$, and $\mathbb{Q}(\sqrt{5})$ arithmetic.
+  \item \textbf{Independent cross-verifier} (\texttt{verify/verify\_cross\_and\_algebra.py}, $5/5$ PASS): verifies $B_d$-orbit equivalence verbatim for $d \le 5$, checks Lemma~\ref{lem:zykov} on $200$ explicit non-multipartite graphs, stress-tests single-vertex rigidity across all $32$ vertices of $Q_5$, and verifies the Brown--Sidorenko curvature law $(d-2i)^2 - d$ and finite-$n$ optima.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

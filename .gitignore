@@ -1,0 +1,9 @@
+lean/.lake/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+__pycache__/
+*.pyc
+outreach_draft_*.md
